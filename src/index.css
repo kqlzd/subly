@@ -195,12 +195,27 @@ a.slot:hover, .choice input:checked + .slot { background: var(--tone); color: #f
 .tickets li { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) auto 6rem; gap: 1.5rem; align-items: center; overflow: hidden; padding-right: 1.5rem; background: var(--surface); border-radius: 18px; box-shadow: var(--shadow); }
 .stub { align-self: stretch; display: grid; align-content: center; justify-items: center; padding-block: 1.25rem; background: var(--tone); color: #fff; }
 .stub strong { font: 700 2rem/1.2 var(--display); }
-.tickets .past .stub { background: #8b95a1; }
+.tickets .closed .stub { background: #8b95a1; }
+.status { display: inline-block; margin-top: .5rem; padding: .15rem .7rem; border-radius: 99px; background: #e9edf0; color: #46515e; font-size: .8125rem; font-weight: 700; }
+.status[data-status='pending'] { background: #fff0c2; color: #7a5200; }
+.status[data-status='accepted'] { background: #d9f5df; color: #14662a; }
+.status[data-status='rejected'] { background: #fde3e1; color: #9b1c15; }
+.actions { display: grid; justify-items: end; gap: .4rem; font-size: .9375rem; }
+.actions .link-button { font-size: inherit; }
+.answer { display: flex; gap: .5rem; }
+.answer .button { min-height: 2.5rem; }
+.group { margin-top: 2rem; }
+.group h2 { margin-bottom: 1rem; font-size: 1.25rem; }
+.muted { color: var(--muted); }
+.picker { display: flex; flex-wrap: wrap; align-items: end; gap: 1.5rem; padding: 1.5rem; background: var(--surface); border-radius: 20px; box-shadow: var(--shadow); }
+.picker label { min-width: min(100%, 18rem); }
+.picker p { padding-bottom: .75rem; }
 .who { padding-block: 1rem; }
 .who p { color: var(--muted); overflow-wrap: anywhere; }
 .tickets .price { text-align: right; }
 
 footer { margin-top: 5rem; padding-block: 2rem; background: var(--pitch); color: #b9d8cd; font-size: .9rem; }
+footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem; }
 
 @media (max-width: 960px) {
   .hero-grid, .profile { grid-template-columns: minmax(0, 1fr); }
@@ -212,6 +227,8 @@ footer { margin-top: 5rem; padding-block: 2rem; background: var(--pitch); color:
   .how ol { grid-template-columns: minmax(0, 1fr); }
   .tickets li { grid-template-columns: 4.5rem minmax(0, 1fr); gap: 0 1rem; padding-right: 1rem; }
   .tickets .stub { grid-row: span 3; }
+  .tickets .actions { justify-items: start; }
+  .answer { flex-wrap: wrap; }
   .tickets .price { text-align: left; padding-bottom: 1rem; }
 }
 

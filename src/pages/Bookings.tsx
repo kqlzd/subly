@@ -1,8 +1,13 @@
+import { BookingTicket } from '../components/BookingTicket'
 import { keepers } from '../data/keepers'
-import { cancelBooking, useBookings, type Booking } from '../lib/bookings'
+import { cancelBooking, deadline, holdsSlot, statusOf, useBookings, type Booking } from '../lib/bookings'
 import { formatDate, isPast } from '../lib/dates'
+import { useNow } from '../lib/useNow'
+
+const minutesLeft = (b: Booking, now: number) => Math.min(30, Math.max(1, Math.ceil((deadline(b) - now) / 60_000)))
 
 export function Bookings() {
+  const now = useNow()
   const bookings = [...useBookings()].sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`))
 
   const cancel = (b: Booking, name: string) => {
@@ -25,25 +30,27 @@ export function Bookings() {
             {bookings.map((b) => {
               const keeper = keepers.find((k) => k.id === b.keeperId)
               if (!keeper) return null
-              const [day, month] = formatDate(b.date).split(/[ ,]+/)
-              const past = isPast(b.date, b.time)
+              const status = statusOf(b, now)
               return (
-                <li key={b.id} data-level={keeper.level} className={past ? 'past' : undefined}>
-                  <p className="stub"><strong>{day}</strong>{month}</p>
-                  <div className="who">
-                    <h3>{keeper.name}</h3>
-                    <p>{formatDate(b.date)}, saat {b.time}</p>
-                    <p>{b.team}, {b.pitch}, {b.phone}</p>
-                  </div>
-                  <div>
-                    {past ? (
-                      'Vaxtı keçib'
-                    ) : (
-                      <button className="link-button" onClick={() => cancel(b, keeper.name)}>Sifarişi ləğv et</button>
-                    )}
-                  </div>
-                  <p className="price"><strong>{`${b.price}\u00a0₼`}</strong></p>
-                </li>
+                <BookingTicket
+                  key={b.id}
+                  booking={b}
+                  now={now}
+                  level={keeper.level}
+                  title={keeper.name}
+                  details={`${b.team}, ${b.pitch}, ${b.phone}`}
+                >
+                  {status === 'pending' && (
+                    <>
+                      <span>{`Cavab üçün ${minutesLeft(b, now)}\u00a0dəq qalıb`}</span>
+                      <a href={`#/kabinet/${keeper.id}`}>Sınaq: qapıçı kimi cavab ver</a>
+                    </>
+                  )}
+                  {(status === 'rejected' || status === 'expired') && <a href="#/">Başqa qapıçı tap</a>}
+                  {holdsSlot(b, now) && !isPast(b.date, b.time) && (
+                    <button className="link-button" onClick={() => cancel(b, keeper.name)}>Sifarişi ləğv et</button>
+                  )}
+                </BookingTicket>
               )
             })}
           </ul>

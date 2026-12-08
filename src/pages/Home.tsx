@@ -4,19 +4,21 @@ import { Featured } from '../components/Featured'
 import { districts, keepers } from '../data/keepers'
 import { freeSlots, useBookings } from '../lib/bookings'
 import { dayLabel } from '../lib/dates'
+import { useNow } from '../lib/useNow'
 import type { Search, Sort } from '../lib/search'
 
 const startHours = ['10:00', '16:00', '18:00', '20:00', '22:00']
 
 export function Home({ search, onSearch }: { search: Search; onSearch: (s: Search) => void }) {
   const bookings = useBookings()
+  const now = useNow()
   const set = (patch: Partial<Search>) => onSearch({ ...search, ...patch })
 
   const results = keepers
     .filter((k) => !search.district || k.district === search.district)
     .map((keeper) => ({
       keeper,
-      slots: freeSlots(keeper, search.date, bookings).filter((t) => t >= search.from),
+      slots: freeSlots(keeper, search.date, bookings, now).filter((t) => t >= search.from),
     }))
     .filter((r) => r.slots.length > 0)
     .sort((a, b) =>
@@ -29,7 +31,7 @@ export function Home({ search, onSearch }: { search: Search; onSearch: (s: Searc
         <div className="wrap hero-grid">
           <div>
             <h1>Qapınız boş qalmasın</h1>
-            <p>Oyun günü və saatını seçin, boş olan qapıçını kirayələyin.</p>
+            <p>Oyun günü və saatını seçin, boş olan qapıçıya sorğu göndərin.</p>
           </div>
           <Featured />
         </div>
@@ -111,7 +113,7 @@ export function Home({ search, onSearch }: { search: Search; onSearch: (s: Searc
         <h2>Necə işləyir</h2>
         <ol>
           <li><h3>Vaxtı seçin</h3><p>Oyununuzun gününə və saatına uyğun boş qapıçıları görün.</p></li>
-          <li><h3>Qapıçını kirayələyin</h3><p>Komandanın adını, meydanı və əlaqə nömrənizi yazın.</p></li>
+          <li><h3>Sorğu göndərin</h3><p>Qapıçı 30\u00a0dəqiqə ərzində qəbul və ya rədd edir.</p></li>
           <li><h3>Meydanda görüşün</h3><p>Ödənişi oyundan sonra birbaşa qapıçıya edin.</p></li>
         </ol>
       </section>

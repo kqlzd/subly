@@ -4,6 +4,7 @@ import { DayPicker } from '../components/DayPicker'
 import type { Keeper } from '../data/keepers'
 import { addBooking, freeSlots, useBookings } from '../lib/bookings'
 import { dayLabel, formatDate, nextDays } from '../lib/dates'
+import { useNow } from '../lib/useNow'
 
 type Errors = Partial<Record<'slot' | 'team' | 'pitch' | 'phone', string>>
 
@@ -12,8 +13,9 @@ const isPhone = (value: string) =>
 
 export function KeeperPage({ keeper, date, time }: { keeper: Keeper; date?: string; time?: string }) {
   const bookings = useBookings()
+  const now = useNow()
   const days = nextDays(7)
-    .map((day) => ({ date: day, slots: freeSlots(keeper, day, bookings) }))
+    .map((day) => ({ date: day, slots: freeSlots(keeper, day, bookings, now) }))
     .filter((day) => day.slots.length > 0)
 
   const [slot, setSlot] = useState(date && time ? `${date} ${time}` : '')
@@ -93,10 +95,10 @@ export function KeeperPage({ keeper, date, time }: { keeper: Keeper; date?: stri
         <section className="panel">
           {done ? (
             <div role="status">
-              <h2>Kirayələndi</h2>
+              <h2>Sorğu göndərildi</h2>
               <p>
                 {keeper.name}, {formatDate(doneDate)}, saat {doneTime}.
-                Sifariş bu brauzerdə yadda saxlanıldı.
+                Qapıçı 30\u00a0dəqiqə ərzində cavab verməlidir. Statusu sifarişlərinizdə görəcəksiniz.
               </p>
               <a className="button" href="#/sifarisler">Sifarişlərimə bax</a>
             </div>
@@ -145,7 +147,7 @@ export function KeeperPage({ keeper, date, time }: { keeper: Keeper; date?: stri
                   Seçdiyiniz vaxt: <strong>{formatDate(slot.split(' ')[0])}, {slot.split(' ')[1]}</strong>
                 </p>
               )}
-              <button className="button wide" disabled={days.length === 0}>Kirayələ</button>
+              <button className="button wide" disabled={days.length === 0}>Sorğu göndər</button>
               <p className="note">Ödəniş oyundan sonra birbaşa qapıçıya edilir.</p>
             </form>
           )}
