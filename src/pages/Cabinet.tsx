@@ -1,25 +1,52 @@
 import { useState } from 'react'
 import { BookingTicket } from '../components/BookingTicket'
-import { keepers, type Keeper } from '../data/keepers'
-import { answerBooking, deadline, statusOf, useBookings, type Booking } from '../lib/bookings'
+import { KeeperForm } from '../components/KeeperForm'
+import type { Keeper } from '../data/keepers'
+import { useAuth } from '../lib/auth'
+import { answerBooking, deadline, statusOf, useMyBookings, type Booking } from '../lib/bookings'
 import { isPast } from '../lib/dates'
+import { useKeepers } from '../lib/keepers'
 import { useNow } from '../lib/useNow'
 
-/** Müvəqqəti sınaq səhifəsi: giriş sistemi gələnə qədər qapıçı siyahıdan seçilir */
-export function Cabinet({ keeper }: { keeper: Keeper }) {
+/** Qapıçı kabineti: profili hələ yoxdursa əvvəl onu doldurur */
+export function Cabinet() {
+  const { userId, profile } = useAuth()
+  const { keepers, status } = useKeepers()
+  const keeper = keepers.find((k) => k.user_id === userId)
+
+  if (!keeper && status !== 'ready') {
+    return <div className="wrap page"><p className="muted">{status === 'error' ? 'Məlumat yüklənmədi. Səhifəni yeniləyin.' : 'Yüklənir…'}</p></div>
+  }
+  if (!keeper) {
+    return (
+      <>
+        <div className="band"><div className="wrap"><h1>Profilinizi tamamlayın</h1></div></div>
+        <div className="wrap page">
+          <section className="panel">
+            <p className="muted intro">Komandalar sizi bu məlumatlara və boş saatlarınıza görə tapacaq.</p>
+            <KeeperForm name={profile?.name ?? ''} />
+          </section>
+        </div>
+      </>
+    )
+  }
+  return <CabinetView keeper={keeper} />
+}
+
+function CabinetView({ keeper }: { keeper: Keeper }) {
   const now = useNow()
-  const all = useBookings()
+  // RLS: qapıçı yalnız özünə gələn sorğuları görür
+  const all = useMyBookings()
   const [error, setError] = useState('')
 
-  const mine = all
-    .filter((b) => b.keeperId === keeper.id)
+  const mine = [...all]
     .sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`))
   const pending = mine.filter((b) => statusOf(b, now) === 'pending')
   const upcoming = mine.filter((b) => statusOf(b, now) === 'accepted' && !isPast(b.date, b.time))
   const history = mine.filter((b) => !pending.includes(b) && !upcoming.includes(b))
 
-  const answer = (b: Booking, value: 'accepted' | 'rejected') =>
-    setError(answerBooking(b.id, value) ? '' : 'Bu sorğuya artıq cavab vermək olmur.')
+  const answer = async (b: Booking, value: 'accepted' | 'rejected') =>
+    setError((await answerBooking(b.id, value)) ? '' : 'Bu sorğuya artıq cavab vermək olmur.')
 
   const list = (title: string, items: Booking[], empty?: string) => (
     <section className="group">
@@ -63,22 +90,15 @@ export function Cabinet({ keeper }: { keeper: Keeper }) {
         <div className="wrap"><h1>Qapıçı kabineti</h1></div>
       </div>
       <div className="wrap page">
-        <div className="picker">
-          <label>
-            Qapıçı (sınaq üçün seçim)
-            <select value={keeper.id} onChange={(e) => { window.location.hash = `#/kabinet/${e.target.value}` }}>
-              {keepers.map((k) => {
-                const count = all.filter((b) => b.keeperId === k.id && statusOf(b, now) === 'pending').length
-                return <option key={k.id} value={k.id}>{count ? `${k.name} (${count} yeni)` : k.name}</option>
-              })}
-            </select>
-          </label>
-          <p className="muted">Komandanın telefon nömrəsi sorğunu qəbul edəndən sonra görünür.</p>
-        </div>
+        <p className="muted">Komandanın telefon nömrəsi sorğunu qəbul edəndən sonra görünür.</p>
         {error && <p className="error" role="alert">{error}</p>}
         {list('Yeni sorğular', pending, 'Yeni sorğu yoxdur.')}
         {list('Qəbul edilmiş oyunlar', upcoming, 'Qarşıda təsdiqlənmiş oyun yoxdur.')}
         {history.length > 0 && list('Tarixçə', history)}
+        <details className="group profile-edit">
+          <summary>Profil və boş saatlar</summary>
+          <section className="panel"><KeeperForm keeper={keeper} name={keeper.name} /></section>
+        </details>
       </div>
     </>
   )

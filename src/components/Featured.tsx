@@ -1,12 +1,13 @@
-import { keepers } from '../data/keepers'
 import { freeSlots, useBookings } from '../lib/bookings'
 import { dayLabel, nextDays } from '../lib/dates'
+import { useKeepers } from '../lib/keepers'
 import { useNow } from '../lib/useNow'
 import { Avatar } from './Avatar'
 
 /** Ən yaxın boş saat; eyni saatda bir neçə qapıçı varsa, reytinqi yüksək olan */
 export function Featured() {
   const bookings = useBookings()
+  const { keepers } = useKeepers()
   const now = useNow()
 
   for (const date of nextDays(7)) {

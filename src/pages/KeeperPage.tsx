@@ -2,6 +2,7 @@ import { useState, type InputHTMLAttributes, type SubmitEvent } from 'react'
 import { Avatar } from '../components/Avatar'
 import { DayPicker } from '../components/DayPicker'
 import type { Keeper } from '../data/keepers'
+import { useAuth } from '../lib/auth'
 import { addBooking, freeSlots, useBookings } from '../lib/bookings'
 import { dayLabel, formatDate, nextDays } from '../lib/dates'
 import { useNow } from '../lib/useNow'
@@ -13,6 +14,8 @@ const isPhone = (value: string) =>
 
 export function KeeperPage({ keeper, date, time }: { keeper: Keeper; date?: string; time?: string }) {
   const bookings = useBookings()
+  const { profile } = useAuth()
+  const isTeam = profile?.role === 'team'
   const now = useNow()
   const days = nextDays(7)
     .map((day) => ({ date: day, slots: freeSlots(keeper, day, bookings, now) }))
@@ -21,15 +24,18 @@ export function KeeperPage({ keeper, date, time }: { keeper: Keeper; date?: stri
   const [slot, setSlot] = useState(date && time ? `${date} ${time}` : '')
   const [pickedDay, setDay] = useState(date ?? '')
   const day = days.find((d) => d.date === pickedDay) ?? days[0]
-  const [form, setForm] = useState({ team: '', pitch: '', phone: '' })
+  const [form, setForm] = useState({ team: profile?.name ?? '', pitch: '', phone: '' })
   const [errors, setErrors] = useState<Errors>({})
   const [done, setDone] = useState('')
   const [doneDate, doneTime] = done.split(' ')
 
   const available = days.some((day) => day.slots.some((t) => `${day.date} ${t}` === slot))
 
-  function submit(e: SubmitEvent<HTMLFormElement>) {
+  const [sending, setSending] = useState(false)
+
+  async function submit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
+    if (sending) return
     const next: Errors = {}
     if (!available) next.slot = 'Boş saatlardan birini seçin.'
     if (!form.team.trim()) next.team = 'Komandanın adını yazın.'
@@ -38,12 +44,14 @@ export function KeeperPage({ keeper, date, time }: { keeper: Keeper; date?: stri
 
     if (Object.keys(next).length === 0) {
       const [slotDate, slotTime] = slot.split(' ')
-      const ok = addBooking({
-        keeperId: keeper.id, date: slotDate, time: slotTime, price: keeper.price,
+      setSending(true)
+      const result = await addBooking({
+        keeperId: keeper.id, date: slotDate, time: slotTime,
         team: form.team.trim(), pitch: form.pitch.trim(), phone: form.phone.trim(),
       })
-      if (ok) setDone(slot)
-      else next.slot = 'Bu saat artıq tutulub. Başqa saat seçin.'
+      setSending(false)
+      if (result === 'ok') setDone(slot)
+      else next.slot = result === 'taken' ? 'Bu saat artıq tutulub. Başqa saat seçin.' : 'Sorğu göndərilmədi. İnterneti yoxlayıb yenidən cəhd edin.'
     }
     setErrors(next)
   }
@@ -84,7 +92,7 @@ export function KeeperPage({ keeper, date, time }: { keeper: Keeper; date?: stri
               ['Rayon', keeper.district],
               ['Yaş', keeper.age],
               ['Boy', `${keeper.height} sm`],
-              ['Reytinq', keeper.rating.toFixed(1)],
+              ['Reytinq', keeper.matches > 0 ? keeper.rating.toFixed(1) : 'Yeni'],
               ['Oyun sayı', keeper.matches],
             ].map(([label, value]) => (
               <li key={label}><span>{label}</span><strong>{value}</strong></li>
@@ -139,16 +147,30 @@ export function KeeperPage({ keeper, date, time }: { keeper: Keeper; date?: stri
                 <p>Yaxın 7 gündə boş saat yoxdur.</p>
               )}
               {errors.slot && <p className="error" role="alert">{errors.slot}</p>}
-              {field('team', 'Komandanın adı', { autoComplete: 'organization' })}
-              {field('pitch', 'Meydan', { placeholder: 'Məsələn, Gənclik arenası' })}
-              {field('phone', 'Telefon', { type: 'tel', autoComplete: 'tel', placeholder: '050 123 45 67' })}
+              {isTeam && field('team', 'Komandanın adı', { autoComplete: 'organization' })}
+              {isTeam && field('pitch', 'Meydan', { placeholder: 'Məsələn, Gənclik arenası' })}
+              {isTeam && field('phone', 'Telefon', { type: 'tel', autoComplete: 'tel', placeholder: '050 123 45 67' })}
               {available && (
                 <p className="chosen">
                   Seçdiyiniz vaxt: <strong>{formatDate(slot.split(' ')[0])}, {slot.split(' ')[1]}</strong>
                 </p>
               )}
-              <button className="button wide" disabled={days.length === 0}>Sorğu göndər</button>
-              <p className="note">Ödəniş oyundan sonra birbaşa qapıçıya edilir.</p>
+              {isTeam ? (
+                <>
+                  <button className="button wide" disabled={days.length === 0 || sending}>Sorğu göndər</button>
+                  <p className="note">Ödəniş oyundan sonra birbaşa qapıçıya edilir.</p>
+                </>
+              ) : profile ? (
+                <p className="note">Sorğunu yalnız komanda hesabı göndərə bilər.</p>
+              ) : (
+                <>
+                  {/* Seçilmiş saat giriş səhifəsindən qayıdanda saxlanılır */}
+                  <a className="button wide" href={`#/giris/qapici/${keeper.id}${available ? `/${slot.replace(' ', '/')}` : ''}`}>
+                    Daxil ol və sorğu göndər
+                  </a>
+                  <p className="note">Sorğu göndərmək üçün komanda hesabı lazımdır.</p>
+                </>
+              )}
             </form>
           )}
         </section>

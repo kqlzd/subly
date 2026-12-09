@@ -1,9 +1,10 @@
 import { Avatar } from '../components/Avatar'
 import { DayPicker } from '../components/DayPicker'
 import { Featured } from '../components/Featured'
-import { districts, keepers } from '../data/keepers'
+import { districts } from '../data/keepers'
 import { freeSlots, useBookings } from '../lib/bookings'
 import { dayLabel } from '../lib/dates'
+import { useKeepers } from '../lib/keepers'
 import { useNow } from '../lib/useNow'
 import type { Search, Sort } from '../lib/search'
 
@@ -11,6 +12,7 @@ const startHours = ['10:00', '16:00', '18:00', '20:00', '22:00']
 
 export function Home({ search, onSearch }: { search: Search; onSearch: (s: Search) => void }) {
   const bookings = useBookings()
+  const { keepers, status } = useKeepers()
   const now = useNow()
   const set = (patch: Partial<Search>) => onSearch({ ...search, ...patch })
 
@@ -67,7 +69,11 @@ export function Home({ search, onSearch }: { search: Search; onSearch: (s: Searc
           </label>
         </div>
 
-        {results.length === 0 ? (
+        {status !== 'ready' ? (
+          <div className="empty">
+            <p>{status === 'error' ? 'Qapıçılar yüklənmədi. Səhifəni yeniləyin.' : 'Yüklənir…'}</p>
+          </div>
+        ) : results.length === 0 ? (
           <div className="empty">
             <p>Bu seçimə uyğun boş qapıçı yoxdur. Başqa gün, saat və ya rayon seçin.</p>
             <button className="button" onClick={() => set({ district: '', from: '' })}>
@@ -80,7 +86,7 @@ export function Home({ search, onSearch }: { search: Search; onSearch: (s: Searc
               <li key={keeper.id} data-level={keeper.level}>
                 <div className="cover">
                   <span className="badge">{keeper.level}</span>
-                  <span className="rating"><span className="star" aria-hidden="true">★</span>{keeper.rating.toFixed(1)}</span>
+                  <span className="rating"><span className="star" aria-hidden="true">★</span>{keeper.matches > 0 ? keeper.rating.toFixed(1) : 'Yeni'}</span>
                 </div>
                 <div className="body">
                   <Avatar name={keeper.name} />

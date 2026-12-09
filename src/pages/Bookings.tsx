@@ -1,14 +1,15 @@
 import { BookingTicket } from '../components/BookingTicket'
-import { keepers } from '../data/keepers'
-import { cancelBooking, deadline, holdsSlot, statusOf, useBookings, type Booking } from '../lib/bookings'
+import { cancelBooking, deadline, holdsSlot, statusOf, useMyBookings, type Booking } from '../lib/bookings'
 import { formatDate, isPast } from '../lib/dates'
+import { useKeepers } from '../lib/keepers'
 import { useNow } from '../lib/useNow'
 
 const minutesLeft = (b: Booking, now: number) => Math.min(30, Math.max(1, Math.ceil((deadline(b) - now) / 60_000)))
 
 export function Bookings() {
   const now = useNow()
-  const bookings = [...useBookings()].sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`))
+  const { keepers } = useKeepers()
+  const bookings = [...useMyBookings()].sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`))
 
   const cancel = (b: Booking, name: string) => {
     if (confirm(`${name} ilə ${formatDate(b.date)}, ${b.time} sifarişi ləğv edilsin?`)) cancelBooking(b.id)
@@ -43,7 +44,6 @@ export function Bookings() {
                   {status === 'pending' && (
                     <>
                       <span>{`Cavab üçün ${minutesLeft(b, now)}\u00a0dəq qalıb`}</span>
-                      <a href={`#/kabinet/${keeper.id}`}>Sınaq: qapıçı kimi cavab ver</a>
                     </>
                   )}
                   {(status === 'rejected' || status === 'expired') && <a href="#/">Başqa qapıçı tap</a>}
